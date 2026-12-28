@@ -1,6 +1,6 @@
-# Kişisel ilaç listesi ve imza anahtarı herkese açık depoya girmemeli
-android/assets/ilaclar.json
-android/build/
-android/lib/
-*.keystore
-*.apk
+# Kişisel ilaç listesi, gizli klasör adı ve kayıtlar herkese açık depoya girmemeli
+ilaclar.json
+baslangic.php
+veri/
+*.zip
+/android/

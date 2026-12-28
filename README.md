@@ -1,6 +1,7 @@
 # İlaç Saati
 
-- `android/`: Saati gelince telefon kilitliyken de çalan sade Android ilaç alarmı. `android/derle.sh` ile derlenir.
-- `index.html`: Tarayıcıda açılan ilk ilaç takip sayfası.
+`site/`: Telefona uygulama gibi eklenen, saati gelince bildirim gönderen sade ilaç takip sitesi (PHP, veritabanı gerekmez).
 
-İlaç listesi kişisel sağlık bilgisidir ve bu depoya konmaz.
+- Paket: `sh site/hazirla.sh <gizli-klasör> <yeni-dizin> [ilaclar.json]`, çıkan zip sitenin kök klasörüne açılır.
+- Uygulama kapalıyken bildirim için sunucu `api.php?cron=1` adresini dakikada bir çağırmalı.
+- İlaç listesi ve gizli klasör adı kişiseldir, bu depoya konmaz.
