@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="tr"><head><meta charset="utf-8"><title>İlaç Saati</title><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#4b2465"><meta name="color-scheme" content="light">
-<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="ikon-192.png"><link rel="icon" href="ikon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="İlaç Saati">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="kalp-192.png"><link rel="icon" href="kalp-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="İlaç Saati">
 <style>
 *{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;background:#fff;color:#20142b;font:21px/1.4 system-ui,-apple-system,Roboto,sans-serif;overflow-wrap:anywhere}
 header{background:#4b2465;color:#fff;font-size:27px;font-weight:700;padding:calc(16px + env(safe-area-inset-top)) 18px 16px}main{max-width:620px;margin:auto;padding:12px 16px calc(40px + env(safe-area-inset-bottom))}
@@ -9,6 +9,7 @@ h2{font-size:23px;margin:22px 0 4px;color:#5f5368}h2.k{color:#b3213f;font-size:2
 .k1{border-radius:18px;padding:14px 16px;margin:12px 0;background:#eeeaf1}.sari{background:#fff3d1}.yes{background:#e2f3e8}.kir{background:#fde4e9}
 b{font-size:27px;display:block;line-height:1.25}.s{font-size:29px;font-weight:700}.r{color:#b3213f;font-weight:700}small{font-size:18px}
 button{display:block;width:100%;min-height:66px;margin:12px 0 0;border:0;border-radius:14px;padding:10px;font:700 23px/1.25 system-ui,-apple-system,Roboto,sans-serif;background:#e2dce8;color:#20142b}
+.don{position:sticky;top:0;z-index:2;background:#fff;padding:10px 0;margin-top:4px}.don button{margin:0;min-height:84px;font-size:26px;box-shadow:0 3px 10px #20142b55}
 button.g{background:#17683f;color:#fff}button.m{background:#4b2465;color:#fff}button.x{background:#b3213f;color:#fff}button.d{background:#fde4e9;color:#b3213f}button:disabled{opacity:.5}:focus-visible{outline:4px solid #1769d2;outline-offset:2px}
 label{display:block;font-weight:700;margin-top:18px}input{display:block;width:100%;min-height:62px;margin-top:4px;border:2px solid #7b6c86;border-radius:12px;padding:8px 12px;font:24px system-ui,sans-serif;background:#fff;color:#20142b}input[type=time]{font-size:32px;font-weight:700;background:#fff3d1}
 dialog{border:0;border-radius:18px;padding:20px;width:min(92vw,460px);font-size:23px}dialog::backdrop{background:#120a19bb}
@@ -44,7 +45,7 @@ function ana(){
  +(R.length?'<h2>SIRADA</h2>'+grup(R):D.yarin.length?'<h2>YARIN</h2>'+grup(D.yarin):'')
  +(V.length?'<h2>VERİLENLER</h2>'+V.map(z=>`<div class="k1 yes"><b>✓ ${esc(z.ad)}</b><p>Verildi: ${esc(z.verildi)}</p><button data-geri="${esc(z.key)}" data-ad="${esc(z.ad)}">Yanlış bastım</button></div>`).join(''):'')
  +'<h2>&nbsp;</h2><button data-y="ayar">İlaç ve saat ayarları</button>'}
-function ayar(){return '<button data-y="ana">‹ İlaç ekranına dön</button>'+D.ilaclar.map(m=>`<div class="k1"><b>${esc(m.ad)}</b><p>Saat ${esc(m.saatler.map(s=>s.t).join(' ve '))}</p><p class="${m.doz?'':'r'}">${esc(m.doz||'Miktar yazılmadı')}</p><button class="m" data-deg="${esc(m.id)}">Değiştir</button></div>`).join('')+'<button class="g" data-y="yeni">+ Yeni ilaç ekle</button>'+(abone?'<button data-y="dene">Bildirimi dene</button>':'')}
+function ayar(){return '<div class="don"><button class="g" data-y="ana">◄ İLAÇ EKRANINA DÖN</button></div>'+D.ilaclar.map(m=>`<div class="k1"><b>${esc(m.ad)}</b><p>Saat ${esc(m.saatler.map(s=>s.t).join(' ve '))}</p><p class="${m.doz?'':'r'}">${esc(m.doz||'Miktar yazılmadı')}</p><button class="m" data-deg="${esc(m.id)}">Değiştir</button></div>`).join('')+'<button class="g" data-y="yeni">+ Yeni ilaç ekle</button>'+(abone?'<button data-y="dene">Bildirimi dene</button>':'')}
 function duzen(){const f=form;return `<label>İlacın adı<input id="f_ad" maxlength="80" autocomplete="off" value="${esc(f.ad)}"></label><label>Ne kadar?<input id="f_doz" maxlength="80" autocomplete="off" placeholder="Reçetede yazan" value="${esc(f.doz)}"></label><label>Not (boş olabilir)<input id="f_not" maxlength="160" autocomplete="off" placeholder="Aç, tok…" value="${esc(f.not)}"></label>`
  +f.saatler.map((s,i)=>`<label>${f.saatler.length>1?i+1+'. saat':'Saat'}<input type="time" id="f_t${i}" value="${esc(s.t)}"></label>${f.saatler.length>1?`<button class="d" data-ssil="${i}">Bu saati sil</button>`:''}`).join('')
  +`<button data-y="saat">+ Saat ekle</button><label>Son gün (boşsa her gün devam eder)<input type="date" id="f_bitis" value="${esc(f.bitis)}"></label><button class="g" data-y="kaydet">KAYDET</button><button data-y="ayar">Vazgeç</button>${f.id?'<button class="d" data-y="sil">Bu ilacı sil</button>':''}`}
