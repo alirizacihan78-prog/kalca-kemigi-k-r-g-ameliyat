@@ -36,6 +36,9 @@ function ilk_liste() {
   return $l;
 }
 
+/** Kayıt: zaman, veren, ilaç adı, saat. İlk sürümde yalnız zaman yazılıyordu. */
+function kayit($l) { return is_array($l) ? $l + ['t' => 0, 'kim' => '', 'ad' => '', 'saat' => ''] : ['t' => $l, 'kim' => '', 'ad' => '', 'saat' => '']; }
+
 // ---------- Hangi ilaç ne zaman ----------
 function gunluk($d, $ek) {
   $g = date('Y-m-d', strtotime(date('Y-m-d', simdi()) . " 12:00 $ek day")); $r = [];
@@ -44,7 +47,8 @@ function gunluk($d, $ek) {
     foreach ($m['saatler'] as $s) {
       $at = strtotime("$g {$s['t']}"); $k = "{$g}_{$m['id']}_{$s['id']}";
       if ($at < $s['from'] && !isset($d['log'][$k])) continue;
-      $r[] = ['key' => $k, 'at' => $at, 'saat' => $s['t'], 'ad' => $m['ad'], 'doz' => $m['doz'], 'not' => $m['not'], 'verildi' => isset($d['log'][$k]) ? date('H:i', $d['log'][$k]) : null];
+      $l = isset($d['log'][$k]) ? kayit($d['log'][$k]) : null;
+      $r[] = ['key' => $k, 'at' => $at, 'saat' => $s['t'], 'ad' => $m['ad'], 'doz' => $m['doz'], 'not' => $m['not'], 'verildi' => $l ? date('H:i', $l['t']) : null, 'kim' => $l ? $l['kim'] : ''];
     }
   }
   usort($r, function ($a, $b) { return $a['at'] - $b['at']; });
@@ -54,10 +58,26 @@ function bekleyen($d) {
   $n = simdi();
   return array_values(array_filter(array_merge(gunluk($d, '-1'), gunluk($d, '+0')), function ($z) use ($n) { return !$z['verildi'] && $z['at'] <= $n && $n - $z['at'] <= PENCERE; }));
 }
+/** Son 30 gün: verilenler (kim, kaçta) ve işaretlenmeyenler. Silinen ilaçların kayıtları da görünür. */
+function gecmis($d) {
+  $gunler = [];
+  for ($i = 0; $i < 30; $i++) {
+    $g = date('Y-m-d', strtotime(date('Y-m-d', simdi()) . " 12:00 -$i day")); $s = []; $var = [];
+    foreach (gunluk($d, "-$i") as $z) {
+      if (!$z['verildi'] && simdi() - $z['at'] <= PENCERE) continue;
+      $l = isset($d['log'][$z['key']]) ? kayit($d['log'][$z['key']]) : null; $var[$z['key']] = 1;
+      $s[] = ['saat' => $l && $l['saat'] ? $l['saat'] : $z['saat'], 'ad' => $l && $l['ad'] ? $l['ad'] : $z['ad'], 'verildi' => $z['verildi'], 'kim' => $z['kim']];
+    }
+    foreach ($d['log'] as $k => $l) if (strpos($k, $g . '_') === 0 && !isset($var[$k])) { $l = kayit($l); $s[] = ['saat' => $l['saat'], 'ad' => $l['ad'] ?: 'Silinmiş ilaç', 'verildi' => date('H:i', $l['t']), 'kim' => $l['kim']]; }
+    usort($s, function ($a, $b) { return strcmp($a['saat'], $b['saat']); });
+    if ($s) $gunler[] = ['gun' => $g, 'ilaclar' => $s];
+  }
+  return ['gecmis' => $gunler];
+}
 function durum($d) {
   $n = simdi(); $bas = strtotime(date('Y-m-d', $n));
   $dun = array_values(array_filter(bekleyen($d), function ($z) use ($bas) { return $z['at'] < $bas; }));
-  return ['simdi' => $n, 'bugun' => array_merge($dun, gunluk($d, '+0')), 'yarin' => gunluk($d, '+1'), 'ilaclar' => $d['ilaclar'], 'vapid' => $d['vapid']['acik'], 'kontrol' => $n - $d['cron'] < 600, 'abone' => count($d['abone'])];
+  return ['simdi' => $n, 'bugun' => array_merge($dun, gunluk($d, '+0')), 'yarin' => gunluk($d, '+1'), 'ilaclar' => $d['ilaclar'], 'vapid' => $d['vapid']['acik'], 'kontrol' => $n - $d['cron'] < 600, 'gorevSn' => $n - $d['cron'], 'abone' => count($d['abone'])];
 }
 
 // ---------- Bildirim (Web Push, içeriksiz: ilaç adı dışarıdaki sunuculara gitmez) ----------
@@ -123,12 +143,15 @@ function ilac_dogrula($m, $eski) {
 function istek($i) {
   switch ($i['ad'] ?? '') {
     case 'durum': return durum(islem(function (&$d) { return false; }));
+    case 'gecmis': return gecmis(islem(function (&$d) { return false; }));
     case 'isaretle':
       return durum(islem(function (&$d) use ($i) {
-        $k = $i['key'] ?? ''; $gecerli = false;
-        foreach (array_merge(gunluk($d, '-1'), gunluk($d, '+0')) as $z) if ($z['key'] === $k) $gecerli = true;
+        $k = $i['key'] ?? ''; $gecerli = null;
+        foreach (array_merge(gunluk($d, '-1'), gunluk($d, '+0')) as $z) if ($z['key'] === $k) $gecerli = $z;
         if (!$gecerli) throw new Hata('Bu ilaç listede yok, sayfayı yenileyin');
-        if (!empty($i['verildi'])) { if (isset($d['log'][$k])) throw new Hata('DİKKAT: Bu ilaç zaten verilmiş, saat ' . date('H:i', $d['log'][$k]) . '. Tekrar vermeyin.'); $d['log'][$k] = simdi(); }
+        if (!empty($i['verildi'])) { if (isset($d['log'][$k])) throw new Hata('DİKKAT: Bu ilaç zaten verildi. ' . ($gecerli['kim'] ? $gecerli['kim'] . ' verdi, ' : '') . 'saat ' . $gecerli['verildi'] . '. Tekrar vermeyin.');
+          $kim = metin($i['kim'] ?? '', 30); if ($kim === '') throw new Hata('Önce yukarıya adınızı yazın');
+          $d['log'][$k] = ['t' => simdi(), 'kim' => $kim, 'ad' => $gecerli['ad'], 'saat' => $gecerli['saat']]; }
         else unset($d['log'][$k]);
         $sinir = date('Y-m-d', simdi() - 90 * 86400); foreach ($d['log'] as $x => $_) if ($x < $sinir) unset($d['log'][$x]);
         return true;
