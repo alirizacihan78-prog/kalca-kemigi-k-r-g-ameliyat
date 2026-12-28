@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><title>Babaannemin ilaçları</title>
+<meta name="claude:search" content="Aile için ilaç takip ve hatırlatma sayfası. İlaç adı, dozu ve saatleri girilir; sayfa açıkken saati gelince sesli uyarı çalar, verilen ilaç işaretlenir ve takvim alarmı dosyası alınır. Büyük yazılı günlük liste. Medication reminder, pill tracker.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;700;900&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#191320);--ink:light-dark(#2a1838,#f6effa);--soft:light-dark(#f3eaf7,#2b2135);--main:light-dark(#5b2a7a,#4b2465);--hot:light-dark(#c22a4b,#ff8ba1);--ok:light-dark(#17683f,#7fdba8);--mut:light-dark(#655570,#c3b3cf)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Nunito Sans",system-ui,sans-serif;overflow-x:clip}
+header{background:var(--main);color:#fff}header>div,main{max-width:820px;margin:auto;padding:24px 18px}
+h1{font-size:34px;line-height:1.1;margin:0 0 14px;font-weight:900}h2{font-size:24px;margin:36px 0 8px}p{margin:6px 0}
+#next{font-size:21px;font-weight:700}
+button{font:700 17px/1.2 "Nunito Sans",system-ui,sans-serif;min-height:48px;padding:10px 18px;border:0;border-radius:12px;background:var(--main);color:#fff;cursor:pointer}
+button.q{background:var(--soft);color:var(--ink)}button:disabled{opacity:.5}
+header button{background:#fff;color:#4b2465;margin-top:14px}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.row .g{flex:1 1 170px;overflow-wrap:anywhere}
+.item{padding:16px 0;border-bottom:1px solid var(--soft)}.item time{font-size:28px;font-weight:900;width:86px}
+.item b{font-size:20px;display:block}.late{color:var(--hot);font-weight:700}.ok{color:var(--ok);font-weight:700}small,.mut{color:var(--mut);font-size:15px}
+#day{justify-content:space-between}#day b{font-size:20px;text-align:center;flex:1}
+#msg{background:var(--soft);padding:12px 16px;border-radius:12px;margin-bottom:14px}
+.note{background:var(--soft);padding:16px 18px;border-radius:14px;margin-top:32px}
+dialog{border:0;border-radius:18px;padding:22px;width:min(94vw,520px);max-height:92vh;overflow:auto;background:var(--bg);color:var(--ink)}dialog::backdrop{background:#120a19bb}
+dialog h2{margin-top:0}label{display:block;font-weight:700;margin:12px 0}
+input,select{display:block;width:100%;min-height:48px;margin-top:4px;padding:8px 10px;font:16px "Nunito Sans",system-ui;border:2px solid var(--mut);border-radius:10px;background:var(--bg);color:var(--ink)}
+.times{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px}.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#ring h2{color:var(--hot);font-size:32px}#ring .row{margin-top:14px}
+</style></head><body>
+<header><div><h1>Babaannemin ilaçları</h1><div id="next">Yükleniyor…</div><button id="sound">Sesli uyarıyı aç</button><p id="snd">Ses, sayfayı her açtığınızda bu düğmeyle açılır.</p></div></header>
+<main><div id="msg" role="status" hidden></div>
+<div class="row" id="day"><button class="q" id="prev" aria-label="Önceki gün">Önceki</button><b id="date"></b><button class="q" id="nxt" aria-label="Sonraki gün">Sonraki</button></div>
+<div id="list"></div>
+<h2>İlaç listesi</h2><p class="mut">Reçetede veya ilaç kutusunun üstündeki eczane etiketinde ne yazıyorsa aynen girin.</p><div id="meds"></div>
+<p><button id="add">İlaç ekle</button></p>
+<h2>Sayfa kapalıyken de uyarsın</h2><p>Bu sayfa yalnızca açıkken ve ekran kilitli değilken çalar. Alarmları telefonun takvimine ekleyin: takvim saati gelince ve 10 dakika sonra bildirim verir.</p>
+<p><button id="cal" disabled>Takvim alarmlarını al</button></p>
+<p class="mut">İlaç saatini değiştirirseniz takvimdeki eski alarmları silip dosyayı yeniden alın. Takvim bildirimi kısa olabilir; kaçmaması gereken ilaçlar için telefonun Saat uygulamasına da alarm kurun.</p>
+<div class="note"><b>Doz unutulursa</b><p>Çift doz vermeyin. Ne yapılacağını doktora veya eczacıya sorun, özellikle kan sulandırıcıda. Yanlış ya da fazla ilaç verildiyse 114 Zehir Danışma'yı arayın; bayılma, nefes darlığı veya durmayan kanamada 112.</p></div>
+</main>
+<dialog id="form"><form id="f"><h2 id="ft">İlaç ekle</h2>
+<label>İlacın adı<input id="name" required maxlength="80" autocomplete="off"></label>
+<label>Her seferinde ne kadar?<input id="dose" required maxlength="60" placeholder="Reçetede yazan miktar" autocomplete="off"></label>
+<label>Not<input id="note" maxlength="120" placeholder="Aç, tok, karından iğne…" autocomplete="off"></label>
+<b>Saatler</b> <small>Kullanmadıklarınızı boş bırakın</small><div class="times" id="times"></div>
+<div class="two"><label>Başlangıç<input id="start" type="date" required></label><label>Kaç gün sürecek?<input id="days" type="number" min="1" max="999" placeholder="Boş: süresiz"></label></div>
+<label>Sıklık<select id="every"><option value="1">Her gün</option><option value="2">Gün aşırı</option><option value="7">Haftada bir</option></select></label>
+<p id="err" class="late" role="alert"></p><div class="row"><button id="save">Kaydet</button><button type="button" class="q" id="cancel">Vazgeç</button></div></form></dialog>
+<dialog id="ring"><h2>İlaç saati</h2><div id="due"></div><button class="q" id="snooze">10 dakika sonra tekrar çal</button></dialog>
+<script>{
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const p2=n=>String(n).padStart(2,'0'),iso=d=>d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());
+const day=n=>{const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()+n);return iso(d)};
+const num=s=>{const[a,b,c]=s.split('-');return Date.UTC(a,b-1,c)/864e5};
+const hm=t=>{const d=new Date(t);return p2(d.getHours())+':'+p2(d.getMinutes())};
+let db,dl,meds=[],log={},okM,okL,off=0,editId=null,ctx,snooze={},busy={},shown='',lastBeep=0;
+$('times').innerHTML=[1,2,3,4,5,6].map(i=>`<input type="time" id="t${i}" aria-label="${i}. saat">`).join('');
+const say=t=>{$('msg').textContent=t;$('msg').hidden=!t};
+const doses=d=>meds.filter(m=>{const n=num(d)-num(m.start);return n>=0&&n%m.every===0&&(!m.days||n<m.days)}).flatMap(m=>m.times.map(t=>({m,t,d,key:d+'_'+m.id+'_'+t.replace(':',''),at:new Date(d+'T'+t).getTime()}))).sort((a,b)=>a.at-b.at);
+const btn=x=>log[x.key]?`<button class="q" data-undo="${esc(x.key)}">Geri al</button>`:`<button data-ok="${esc(x.key)}" ${busy[x.key]?'disabled':''}>${x.at>Date.now()+36e5?'Erken verildi':'Verildi'}</button>`;
+const line=x=>{const l=log[x.key],late=!l&&Date.now()>x.at+36e5;return `<div class="item row"><time>${esc(x.t)}</time><div class="g"><b>${esc(x.m.name)}</b>${esc(x.m.dose)}${x.m.note?' · '+esc(x.m.note):''}<br>${l?`<span class="ok">Verildi, ${esc(hm(l.at))}</span>`:late?'<span class="late">Gecikti, işaretlenmedi</span>':''}</div>${off>0?'':btn(x)}</div>`};
+function draw(){
+ const d=day(off),L=doses(d),ready=okM&&okL;
+ $('date').textContent=(off===0?'Bugün, ':off===-1?'Dün, ':off===1?'Yarın, ':'')+new Date(d+'T12:00').toLocaleDateString('tr-TR',{day:'numeric',month:'long',weekday:'long'});
+ $('prev').disabled=off<=-7;$('nxt').disabled=off>=7;
+ if(!ready)return;
+ $('list').innerHTML=L.map(line).join('')||`<p class="item">${meds.length?'Bu gün için ilaç yok.':'Henüz ilaç eklenmedi. Aşağıdaki “İlaç ekle” düğmesiyle başlayın.'}</p>`;
+ $('meds').innerHTML=meds.map(m=>`<div class="item row"><div class="g"><b>${esc(m.name)}</b>${esc(m.dose)} · ${esc(m.times.join(', '))}<br><small>${m.every===1?'Her gün':m.every===2?'Gün aşırı':'Haftada bir'}${m.days?', '+m.days+' gün':', süresiz'}</small></div><button class="q" data-edit="${esc(m.id)}">Düzenle</button><button class="q" data-del="${esc(m.id)}">Sil</button></div>`).join('');
+ $('cal').disabled=!meds.length||!dl;
+ const n=[0,1,2,3,4,5,6,7].flatMap(i=>doses(day(i))).find(x=>!log[x.key]&&x.at>Date.now());
+ $('next').textContent=n?`Sıradaki: ${n.d===day(0)?'':n.d===day(1)?'yarın ':new Date(n.at).toLocaleDateString('tr-TR',{weekday:'long'})+' '}${n.t}, ${n.m.name}`:meds.length?'Yaklaşan ilaç yok':'İlk ilacı ekleyin';
+}
+function beep(){if(!ctx||ctx.state!=='running')return;[0,.35,.7].forEach((s,i)=>{const o=ctx.createOscillator(),g=ctx.createGain(),t=ctx.currentTime+s;o.type='square';o.frequency.value=i%2?660:880;g.gain.setValueAtTime(.25,t);g.gain.exponentialRampToValueAtTime(.001,t+.3);o.connect(g).connect(ctx.destination);o.start(t);o.stop(t+.3)})}
+function soundState(){const on=ctx?.state==='running';$('sound').textContent=on?'Sesi dene':'Sesli uyarıyı aç';$('snd').textContent=on?'Ses açık. Telefonun sesi açık ve bu sayfa ekranda kalsın.':'Ses, sayfayı her açtığınızda bu düğmeyle açılır.'}
+function tick(){
+ if(!okM||!okL)return;const now=Date.now();
+ const D=[...doses(day(-1)),...doses(day(0))].filter(x=>!log[x.key]&&x.at<=now&&now-x.at<36e5&&!(snooze[x.key]>now));
+ const k=D.map(x=>x.key+!!busy[x.key]).join();
+ if(k!==shown){shown=k;$('due').innerHTML=D.map(x=>`<div class="item row"><div class="g"><b>${esc(x.m.name)}</b>${esc(x.m.dose)}${x.m.note?' · '+esc(x.m.note):''}<br><small>Saat ${esc(x.t)}</small></div>${btn(x)}</div>`).join('')}
+ if(D.length&&!$('form').open){if(!$('ring').open)$('ring').showModal()}else if($('ring').open)$('ring').close();
+ if(D.length&&now-lastBeep>1900){lastBeep=now;beep()}
+}
+const fail=e=>say(e?.code==='quota_exceeded'?'Kayıt alanı dolu, işlem kaydedilmedi.':'Kaydedilemedi. İnternetinizi ve bu sayfada değişiklik yapma yetkinizi kontrol edip tekrar deneyin.');
+async function mark(key,on){if(busy[key])return;busy[key]=1;draw();tick();try{const r=db.doc('log/'+key);on?await r.set({date:key.slice(0,10),at:Date.now()}):await r.delete();say('')}catch(e){fail(e)}delete busy[key];draw();tick()}
+const F=['name','dose','note','t1','t2','t3','t4','t5','t6','start','days','every'];
+function open(m){editId=m?.id||null;$('ft').textContent=m?'İlacı düzenle':'İlaç ekle';$('err').textContent='';for(const k of ['name','dose','note'])$(k).value=m?.[k]||'';for(let i=1;i<7;i++)$('t'+i).value=m?.times[i-1]||'';$('start').value=m?.start||day(0);$('days').value=m?.days||'';$('every').value=m?.every||1;$('form').showModal()}
+$('f').onsubmit=async e=>{e.preventDefault();const times=[...new Set([1,2,3,4,5,6].map(i=>$('t'+i).value).filter(Boolean))].sort();
+ if(!$('name').value.trim()||!$('dose').value.trim())return $('err').textContent='İlacın adını ve miktarını yazın.';
+ if(!times.length)return $('err').textContent='En az bir saat girin.';
+ $('save').disabled=true;try{const c=db.collection('meds');await(editId?c.doc(editId):c.doc()).set({name:$('name').value.trim(),dose:$('dose').value.trim(),note:$('note').value.trim(),times,start:$('start').value,days:+$('days').value||0,every:+$('every').value});$('form').close();say('')}catch(x){$('err').textContent='Kaydedilemedi, tekrar deneyin.'}$('save').disabled=false};
+$('cancel').onclick=()=>$('form').close();
+$('add').onclick=()=>db&&okM?open():say('Kayıtlar henüz açılmadı. Birkaç saniye sonra tekrar deneyin.');
+$('ring').addEventListener('cancel',e=>e.preventDefault());
+$('snooze').onclick=()=>{const t=Date.now()+6e5;document.querySelectorAll('#due [data-ok]').forEach(b=>snooze[b.dataset.ok]=t);tick()};
+$('prev').onclick=()=>{off--;draw()};$('nxt').onclick=()=>{off++;draw()};
+$('sound').onclick=async()=>{try{ctx??=new(window.AudioContext||window.webkitAudioContext)();ctx.onstatechange=soundState;await ctx.resume();beep();soundState();navigator.wakeLock?.request('screen').catch(()=>{})}catch(e){say('Bu cihazda ses açılamadı. Takvim alarmlarını kullanın.')}};
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const s=b.dataset;
+ if(s.ok)mark(s.ok,true);if(s.undo)mark(s.undo,false);if(s.edit)open(meds.find(m=>m.id===s.edit));
+ if(s.del){if(b.textContent==='Sil'){b.textContent='Silinsin mi?';setTimeout(()=>{b.textContent='Sil'},4000)}else db.doc('meds/'+s.del).delete().catch(fail)}});
+const ie=s=>String(s).replace(/\\/g,'\\\\').replace(/[,;]/g,'\\$&').replace(/\r?\n/g,' ');
+const fold=s=>{let o='',n=0;for(const c of s){const b=new TextEncoder().encode(c).length;if(n+b>73){o+='\r\n ';n=1}o+=c;n+=b}return o};
+function ics(){const st=new Date().toISOString().replace(/[-:]|\.\d+/g,''),al=(t,s)=>['BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+s,'TRIGGER:'+t,'END:VALARM'];
+ return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//ilac takip//TR',...meds.flatMap(m=>m.times.flatMap(t=>{const s='İlaç: '+ie(m.name)+' '+ie(m.dose);return['BEGIN:VEVENT',`UID:${m.id}-${t.replace(':','')}@ilac-takip`,'DTSTAMP:'+st,`DTSTART:${m.start.replace(/-/g,'')}T${t.replace(':','')}00`,'DURATION:PT10M',`RRULE:FREQ=DAILY;INTERVAL=${m.every}`+(m.days?';COUNT='+Math.ceil(m.days/m.every):''),'SUMMARY:'+s,'DESCRIPTION:'+ie(m.note),...al('PT0M',s),...al('PT10M',s),'END:VEVENT']})),'END:VCALENDAR',''].map(fold).join('\r\n')}
+$('cal').onclick=async()=>{try{await dl.save({filename:'ilac-alarmlari.ics',data:ics()});say('Dosya hazır. Açıp takvime ekleyin ve takvim bildirimlerinin açık olduğunu kontrol edin.')}catch(e){if(e?.code!=='declined')say('Dosya burada alınamadı. Sayfayı telefonun tarayıcısında açıp tekrar deneyin veya Saat uygulamasına alarm kurun.')}};
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({open:$('form').open,editId,v:F.map(k=>$(k).value)}));
+const restore=s=>{if(s?.open){open();editId=s.editId;if(editId)$('ft').textContent='İlacı düzenle';F.forEach((k,i)=>$(k).value=s.v[i])}};
+hot?.ready?hot.ready(restore):restore(hot?.data);
+draw();setInterval(tick,1000);setInterval(draw,30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden){draw();tick();soundState()}});
+(async()=>{
+ const slow=setTimeout(()=>say('Kayıtlara ulaşılamıyor veya güncel olmayabilir. İnternetinizi kontrol edin; bu sırada ilaçları telefon alarmıyla takip edin.'),10000);
+ const dead=()=>{clearTimeout(slow);say('Kayıtlar açılamadı. Claude hesabınıza girip sayfayı yeniden açın. Bu sırada uyarı çalmayabilir.');if(!okM||!okL)$('next').textContent='Kayıtlar açılamadı'};
+ window.claude?.use?.('downloads').then(x=>{dl=x;draw()}).catch(()=>{});
+ try{db=await window.claude?.use?.('db')}catch(e){}
+ if(!db)return dead();
+ let fm,fl;const fresh=()=>{if(fm&&fl){clearTimeout(slow);if($('msg').textContent.startsWith('Kayıtlara'))say('')}draw();tick()};
+ db.collection('meds').onSnapshot(s=>{meds=s.docs.map(d=>({...d.data(),id:d.id})).filter(m=>m.start&&Array.isArray(m.times));if(!s.metadata.fromCache)fm=true;okM=fm||meds.length>0;fresh()},dead);
+ db.collection('log').where('date','>=',day(-8)).onSnapshot(s=>{log=Object.fromEntries(s.docs.map(d=>[d.id,d.data()]));if(!s.metadata.fromCache)fl=true;okL=okL||fl;fresh()},dead);
+})();
+}</script></body></html>
